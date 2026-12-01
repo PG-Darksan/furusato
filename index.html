@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ふるさと図鑑 — 47都道府県の方言・郷土料理・お土産を地図でめぐる</title>
+  <meta name="description" content="日本地図から47都道府県を選び、全国1,034件の方言、1,368件の郷土料理、485件のお土産を調べられるインタラクティブ図鑑Webアプリ。">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23a83c54'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='serif' font-size='36' font-weight='700' fill='%23fff'%3E%E9%83%B7%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="data.js"></script>
+  <script defer src="dialects.js"></script>
+  <script defer src="foods.js"></script>
+  <script defer src="souvenirs.js"></script>
+  <script defer src="map.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#atlas-main">本文へ移動</a>
+
+  <header class="site-header" id="top">
+    <div class="header-inner">
+      <div class="header-brand-group">
+        <a href="#top" class="brand-logo" aria-label="ふるさと図鑑 トップへ">
+          <span class="brand-emblem" aria-hidden="true">郷</span>
+          <span class="brand-title">ふるさと図鑑</span>
+        </a>
+        <nav class="header-nav" aria-label="主要メニュー">
+          <a href="#atlas-main" class="nav-link" id="nav-map-link">地図で探す</a>
+          <button type="button" class="nav-link nav-saved-btn" id="open-saved-btn" aria-haspopup="dialog">
+            <svg class="icon-bookmark-sm" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.2L5 21V4a1 1 0 0 1 1-1z"/>
+            </svg>
+            <span>保存した地域</span>
+            <span class="saved-count-badge" id="saved-count-badge" hidden>0</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="header-search-wrap" role="search">
+        <label for="global-search" class="sr-only">都道府県・方言・郷土料理・お土産を検索</label>
+        <div class="search-input-box">
+          <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"/>
+            <path d="m20 20-3.5-3.5"/>
+          </svg>
+          <input
+            type="search"
+            id="global-search"
+            class="search-input"
+            placeholder="京都・おおきに・湯豆腐・じゃがポックル..."
+            autocomplete="off"
+            aria-autocomplete="list"
+            aria-controls="search-results"
+            aria-expanded="false"
+          >
+          <button type="button" id="search-clear-btn" class="search-clear-btn" aria-label="検索語をクリア" hidden>&times;</button>
+        </div>
+        <div id="search-results" class="search-results" role="listbox" aria-label="検索候補" hidden></div>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero-section" aria-label="見出し">
+    <div class="hero-inner">
+      <div class="hero-copy">
+        <p class="hero-kicker">日本全国 47都道府県のことば・味・名品</p>
+        <h1 class="hero-heading"><span class="phrase">日本のふるさとを、</span><span class="phrase">地図でめぐる。</span></h1>
+        <p class="hero-lead">
+          日本地図から気になる都道府県をひらき、土地に根付く方言・郷土料理・お土産を一覧でたどれます。
+        </p>
+        <div class="hero-stats" id="hero-stats" aria-label="収録件数">
+          <span class="hero-stat-item"><strong id="stat-dialects">1,034</strong> 件の方言</span>
+          <span class="hero-stat-sep" aria-hidden="true">／</span>
+          <span class="hero-stat-item"><strong id="stat-foods">1,368</strong> 件の郷土料理</span>
+          <span class="hero-stat-sep" aria-hidden="true">／</span>
+          <span class="hero-stat-item"><strong id="stat-souvenirs">485</strong> 件のお土産</span>
+        </div>
+      </div>
+      <div class="hero-art-wrap">
+        <img
+          src="assets/fuji-hero.png"
+          alt="富士山と五重塔、桜を描いたイラスト"
+          class="hero-art"
+          width="1376"
+          height="768"
+        >
+      </div>
+    </div>
+  </section>
+
+  <main class="atlas-main" id="atlas-main">
+    <div class="atlas-layout">
+      <!-- Left: Interactive Japan Map -->
+      <section class="map-panel" aria-label="日本地図">
+        <div class="map-toolbar">
+          <div class="pref-select-group">
+            <label for="pref-select" class="toolbar-label">都道府県</label>
+            <select id="pref-select" class="pref-select" aria-label="都道府県を選択"></select>
+          </div>
+          <div class="zoom-controls" role="group" aria-label="地図の拡大縮小操作">
+            <button type="button" id="zoom-in-btn" class="zoom-btn" title="拡大" aria-label="地図を拡大">＋</button>
+            <button type="button" id="zoom-out-btn" class="zoom-btn" title="縮小" aria-label="地図を縮小">－</button>
+            <button type="button" id="zoom-reset-btn" class="zoom-btn zoom-reset-btn" title="全国表示に戻す" aria-label="全国表示に戻す">全国</button>
+          </div>
+        </div>
+
+        <div class="region-filter-wrap">
+          <span class="filter-label" id="region-filter-label">地方で絞り込む</span>
+          <div class="region-chips" id="region-chips" role="group" aria-labelledby="region-filter-label"></div>
+        </div>
+
+        <div class="map-stage" id="map-stage" aria-label="47都道府県インタラクティブ地図">
+          <svg
+            id="japan-map"
+            class="japan-map-svg"
+            viewBox="0 0 600 550"
+            role="img"
+            aria-label="日本の47都道府県地図。矢印キーで移動し、Enterまたはスペースで選択できます。"
+          >
+            <g id="map-viewport">
+              <g id="map-inset-layer"></g>
+              <g id="map-prefectures-layer"></g>
+              <g id="map-labels-layer"></g>
+              <g id="map-pin-layer" aria-hidden="true"></g>
+            </g>
+          </svg>
+          <div class="map-tooltip" id="map-tooltip" role="status" aria-live="polite" hidden></div>
+          <div class="map-hint" id="map-hint">クリック・矢印キーで選択／拡大時はドラッグ移動</div>
+        </div>
+      </section>
+
+      <!-- Right: Prefecture Details Panel -->
+      <section class="detail-panel" id="detail-panel" aria-live="polite" aria-label="都道府県の詳細">
+        <div class="detail-header">
+          <div class="detail-title-block">
+            <div class="detail-meta-row">
+              <span class="detail-region-badge" id="detail-region">近畿</span>
+              <span class="detail-code" id="detail-code">No.26</span>
+            </div>
+            <h2 class="detail-pref-name" id="detail-pref-name">京都府</h2>
+            <p class="detail-pref-reading" id="detail-pref-reading">きょうとふ</p>
+          </div>
+          <button
+            type="button"
+            id="bookmark-btn"
+            class="bookmark-btn"
+            aria-pressed="false"
+            aria-label="この地域を保存"
+          >
+            <svg class="bookmark-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.2L5 21V4a1 1 0 0 1 1-1z"/>
+            </svg>
+            <span id="bookmark-btn-label">保存</span>
+          </button>
+        </div>
+
+        <p class="detail-intro" id="detail-intro"></p>
+
+        <div class="category-tabs" id="category-tabs" role="tablist" aria-label="分野タブ">
+          <button type="button" class="category-tab" id="tab-dialects" role="tab" data-category="dialects" aria-selected="true" aria-controls="items-panel">
+            <span class="tab-label">方言</span>
+            <span class="tab-count" id="count-dialects">22件</span>
+          </button>
+          <button type="button" class="category-tab" id="tab-foods" role="tab" data-category="foods" aria-selected="false" aria-controls="items-panel" tabindex="-1">
+            <span class="tab-label">郷土料理</span>
+            <span class="tab-count" id="count-foods">31件</span>
+          </button>
+          <button type="button" class="category-tab" id="tab-souvenirs" role="tab" data-category="souvenirs" aria-selected="false" aria-controls="items-panel" tabindex="-1">
+            <span class="tab-label">お土産</span>
+            <span class="tab-count" id="count-souvenirs">11件</span>
+          </button>
+        </div>
+
+        <div id="items-panel" class="items-panel" role="tabpanel" aria-labelledby="tab-dialects">
+          <ul class="item-list" id="item-list"></ul>
+          <div class="expand-wrap" id="expand-wrap" hidden>
+            <button type="button" id="expand-btn" class="expand-btn"></button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="sources-footer" id="sources-section">
+    <div class="sources-inner">
+      <div class="sources-header">
+        <h2 class="sources-title">参考資料・地図データ</h2>
+        <p class="sources-summary" id="sources-summary"></p>
+      </div>
+      <div class="sources-grid">
+        <div class="sources-block">
+          <h3 class="sources-subtitle">出典・参考サイト</h3>
+          <ul class="sources-list" id="sources-list"></ul>
+        </div>
+        <div class="sources-block">
+          <h3 class="sources-subtitle">収録データと地図について</h3>
+          <p class="sources-note">
+            方言データの一部は、国立国語研究所の共同研究「方言の形成過程解明のための全国方言分布調査（FPJD）」の成果（2010〜2015年調査）に基づいています。調査当時の地名を含みます。
+          </p>
+          <p class="sources-note">
+            郷土料理データは、農林水産省「うちの郷土料理」の地域別一覧全1,365品を含み、料理名・分類・時季を基に各公式掲載ページへリンクしています。
+          </p>
+          <p class="sources-note" id="map-credit-text"></p>
+        </div>
+      </div>
+      <p class="footer-copy">ふるさと図鑑 — 日本の47都道府県のことば・味・お土産</p>
+    </div>
+  </footer>
+
+  <!-- Saved Regions Dialog -->
+  <dialog id="saved-dialog" class="saved-dialog" aria-labelledby="saved-dialog-title">
+    <div class="dialog-card">
+      <div class="dialog-header">
+        <h2 id="saved-dialog-title" class="dialog-title">保存した地域</h2>
+        <button type="button" id="close-saved-btn" class="dialog-close-btn" aria-label="閉じる">&times;</button>
+      </div>
+      <p class="dialog-storage-note" id="storage-fallback-note" hidden>
+        ※お使いのブラウザー設定により保存領域を利用できないため、このページを開いている間だけ保持されます。
+      </p>
+      <div class="dialog-body" id="saved-list-wrap"></div>
+      <div class="dialog-footer">
+        <button type="button" id="clear-saved-btn" class="dialog-clear-btn" hidden>すべて解除</button>
+        <button type="button" id="close-saved-footer-btn" class="dialog-done-btn">閉じる</button>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>
