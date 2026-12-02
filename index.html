@@ -3,14 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ふるさと図鑑 — 47都道府県の方言・郷土料理・お土産を地図でめぐる</title>
-  <meta name="description" content="日本地図から47都道府県を選び、全国1,034件の方言、1,368件の郷土料理、485件のお土産を調べられるインタラクティブ図鑑Webアプリ。">
+  <title>ふるさと図鑑 — 全国47都道府県の名所・方言・郷土料理・お土産を地図でめぐる</title>
+  <meta name="description" content="日本地図から47都道府県を選び、全国423件の名所・景勝地、1,034件の方言、1,368件の郷土料理、485件のお土産を旅するようにめぐれるインタラクティブ図鑑Webアプリ。">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23a83c54'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='serif' font-size='36' font-weight='700' fill='%23fff'%3E%E9%83%B7%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <script defer src="data.js"></script>
+  <script defer src="spots.js"></script>
   <script defer src="dialects.js"></script>
   <script defer src="foods.js"></script>
   <script defer src="souvenirs.js"></script>
@@ -29,7 +30,9 @@
           <span class="brand-title">ふるさと図鑑</span>
         </a>
         <nav class="header-nav" aria-label="主要メニュー">
+          <a href="#featured-spots" class="nav-link" id="nav-spots-link">全国の名所</a>
           <a href="#atlas-main" class="nav-link" id="nav-map-link">地図で探す</a>
+          <a href="#themed-journeys" class="nav-link" id="nav-themes-link">テーマ旅</a>
           <button type="button" class="nav-link nav-saved-btn" id="open-saved-btn" aria-haspopup="dialog">
             <svg class="icon-bookmark-sm" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.2L5 21V4a1 1 0 0 1 1-1z"/>
@@ -42,7 +45,7 @@
 
       <div class="header-controls">
         <div class="header-search-wrap" role="search">
-          <label for="global-search" class="sr-only">都道府県・方言・郷土料理・お土産を検索</label>
+          <label for="global-search" class="sr-only">都道府県・名所・方言・郷土料理・お土産を検索</label>
           <div class="search-input-box">
             <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="11" cy="11" r="7"/>
@@ -52,7 +55,7 @@
               type="search"
               id="global-search"
               class="search-input"
-              placeholder="京都・おおきに・湯豆腐・じゃがポックル..."
+              placeholder="厳島神社・白川郷・おおきに・湯豆腐..."
               autocomplete="off"
               aria-autocomplete="list"
               aria-controls="search-results"
@@ -80,12 +83,32 @@
   <section class="hero-section" aria-label="見出し">
     <div class="hero-inner">
       <div class="hero-copy">
-        <p class="hero-kicker">日本全国 47都道府県のことば・味・名品</p>
-        <h1 class="hero-heading"><span class="phrase">日本のふるさとを、</span><span class="phrase">地図でめぐる。</span></h1>
+        <p class="hero-kicker">日本全国 47都道府県の名所・ことば・味・名品</p>
+        <h1 class="hero-heading">
+          <span class="phrase">日本の名所とふるさとを、</span><span class="phrase">地図でめぐる。</span>
+        </h1>
         <p class="hero-lead">
-          日本地図から気になる都道府県をひらき、土地に根付く方言・郷土料理・お土産を一覧でたどれます。
+          世界遺産や四季折々の絶景から、土地に根付く方言・郷土料理・お土産まで。日本地図をひらいて、47都道府県の豊かな風土を旅するようにたどれます。
         </p>
+        <div class="hero-actions">
+          <a href="#atlas-main" class="hero-btn hero-btn-primary" id="hero-explore-map-btn">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z"/>
+              <circle cx="12" cy="11" r="2.2"/>
+            </svg>
+            <span>日本地図から探す</span>
+          </a>
+          <button type="button" class="hero-btn hero-btn-secondary" id="hero-random-btn">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"/>
+              <polygon points="15.5,8.5 13.4,13.4 8.5,15.5 10.6,10.6"/>
+            </svg>
+            <span>旅先をおまかせ</span>
+          </button>
+        </div>
         <div class="hero-stats" id="hero-stats" aria-label="収録件数">
+          <span class="hero-stat-item"><strong id="stat-spots">423</strong> 件の名所</span>
+          <span class="hero-stat-sep" aria-hidden="true">／</span>
           <span class="hero-stat-item"><strong id="stat-dialects">1,034</strong> 件の方言</span>
           <span class="hero-stat-sep" aria-hidden="true">／</span>
           <span class="hero-stat-item"><strong id="stat-foods">1,368</strong> 件の郷土料理</span>
@@ -93,19 +116,58 @@
           <span class="hero-stat-item"><strong id="stat-souvenirs">485</strong> 件のお土産</span>
         </div>
       </div>
+
       <div class="hero-art-wrap">
         <img
           src="assets/fuji-hero.png"
-          alt="富士山と五重塔、桜を描いたイラスト"
+          alt="富士山と五重塔、桜を描いた淡彩水彩画イラスト"
           class="hero-art"
           width="1376"
           height="768"
         >
+        <button
+          type="button"
+          class="hero-art-caption"
+          id="hero-fuji-btn"
+          aria-label="山梨県・富士山と新倉山浅間公園を地図でひらく"
+        >
+          <span class="hero-caption-text">
+            <span class="hero-caption-region">山梨県・中部</span>
+            <strong class="hero-caption-title">富士山と五重塔・桜</strong>
+          </span>
+          <span class="hero-caption-cta" aria-hidden="true">地図で見る →</span>
+        </button>
       </div>
     </div>
   </section>
 
-  <main class="atlas-main" id="atlas-main">
+  <!-- Featured Nationwide Landmarks Watercolor Gallery -->
+  <section class="featured-section" id="featured-spots" aria-labelledby="featured-heading">
+    <div class="section-inner">
+      <div class="section-head">
+        <div class="section-head-copy">
+          <p class="section-eyebrow">SCENIC JAPAN · 八地方の名所コレクション</p>
+          <h2 class="section-title" id="featured-heading">四季が彩る、全国の名所めぐり</h2>
+          <p class="section-subtitle">
+            北海道のラベンダー畑から沖縄の赤瓦集落まで。気になる風景を選ぶと、下の日本地図とその県の図鑑がひらきます。
+          </p>
+        </div>
+        <a href="#atlas-main" class="section-head-link">47都道府県すべてを地図で見る ↓</a>
+      </div>
+
+      <div class="featured-grid" id="featured-gallery"></div>
+    </div>
+  </section>
+
+  <!-- Main Interactive Japan Map & 47-Prefecture Encyclopedia -->
+  <main class="atlas-main" id="atlas-main" aria-labelledby="atlas-heading">
+    <div class="section-head atlas-section-head">
+      <div class="section-head-copy">
+        <p class="section-eyebrow">INTERACTIVE ATLAS · 47都道府県図鑑</p>
+        <h2 class="section-title" id="atlas-heading">日本地図から、各地の魅力をひらく</h2>
+      </div>
+    </div>
+
     <div class="atlas-layout">
       <!-- Left: Interactive Japan Map -->
       <section class="map-panel" aria-label="日本地図">
@@ -113,6 +175,13 @@
           <div class="pref-select-group">
             <label for="pref-select" class="toolbar-label">都道府県</label>
             <select id="pref-select" class="pref-select" aria-label="都道府県を選択"></select>
+            <button type="button" id="map-random-btn" class="random-mini-btn" title="ランダムに都道府県を選ぶ" aria-label="ランダムに都道府県を選ぶ">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"/>
+                <polygon points="15.5,8.5 13.4,13.4 8.5,15.5 10.6,10.6"/>
+              </svg>
+              <span>おまかせ</span>
+            </button>
           </div>
           <div class="zoom-controls" role="group" aria-label="地図の拡大縮小操作">
             <button type="button" id="zoom-in-btn" class="zoom-btn" title="拡大" aria-label="地図を拡大">＋</button>
@@ -154,7 +223,7 @@
               <span class="detail-region-badge" id="detail-region">近畿</span>
               <span class="detail-code" id="detail-code">No.26</span>
             </div>
-            <h2 class="detail-pref-name" id="detail-pref-name">京都府</h2>
+            <h3 class="detail-pref-name" id="detail-pref-name">京都府</h3>
             <p class="detail-pref-reading" id="detail-pref-reading">きょうとふ</p>
           </div>
           <button
@@ -171,10 +240,24 @@
           </button>
         </div>
 
+        <div class="detail-visual-wrap" id="detail-visual-wrap" hidden>
+          <button type="button" class="detail-visual-btn" id="detail-visual-btn">
+            <img id="detail-visual-img" class="detail-visual-img" src="" alt="" loading="lazy">
+            <span class="detail-visual-overlay">
+              <span id="detail-visual-caption" class="detail-visual-caption"></span>
+              <span class="detail-visual-hint">名所を見る</span>
+            </span>
+          </button>
+        </div>
+
         <p class="detail-intro" id="detail-intro"></p>
 
         <div class="category-tabs" id="category-tabs" role="tablist" aria-label="分野タブ">
-          <button type="button" class="category-tab" id="tab-dialects" role="tab" data-category="dialects" aria-selected="true" aria-controls="items-panel">
+          <button type="button" class="category-tab" id="tab-spots" role="tab" data-category="spots" aria-selected="true" aria-controls="items-panel">
+            <span class="tab-label">名所</span>
+            <span class="tab-count" id="count-spots">9件</span>
+          </button>
+          <button type="button" class="category-tab" id="tab-dialects" role="tab" data-category="dialects" aria-selected="false" aria-controls="items-panel" tabindex="-1">
             <span class="tab-label">方言</span>
             <span class="tab-count" id="count-dialects">22件</span>
           </button>
@@ -188,7 +271,9 @@
           </button>
         </div>
 
-        <div id="items-panel" class="items-panel" role="tabpanel" aria-labelledby="tab-dialects">
+        <div class="spot-tag-filters" id="spot-tag-filters" role="group" aria-label="名所の分類で絞り込む" hidden></div>
+
+        <div id="items-panel" class="items-panel" role="tabpanel" aria-labelledby="tab-spots">
           <ul class="item-list" id="item-list"></ul>
           <div class="expand-wrap" id="expand-wrap" hidden>
             <button type="button" id="expand-btn" class="expand-btn"></button>
@@ -197,6 +282,24 @@
       </section>
     </div>
   </main>
+
+  <!-- Curated Nationwide Themed Journeys -->
+  <section class="journeys-section" id="themed-journeys" aria-labelledby="journeys-heading">
+    <div class="section-inner">
+      <div class="section-head journeys-head">
+        <div class="section-head-copy">
+          <p class="section-eyebrow">CURATED JOURNEYS · 旅のテーマからめぐる</p>
+          <h2 class="section-title" id="journeys-heading">テーマでめぐる、日本の名所</h2>
+          <p class="section-subtitle" id="journey-lead">
+            太古の原生林から千年の都まで、世界が認めた日本の自然と文化の宝をめぐる。
+          </p>
+        </div>
+      </div>
+
+      <div class="journey-tabs" id="journey-tabs" role="tablist" aria-label="旅のテーマ選択"></div>
+      <div class="journey-grid" id="journey-grid" role="tabpanel"></div>
+    </div>
+  </section>
 
   <footer class="sources-footer" id="sources-section">
     <div class="sources-inner">
@@ -212,6 +315,9 @@
         <div class="sources-block">
           <h3 class="sources-subtitle">収録データと地図について</h3>
           <p class="sources-note">
+            名所・景勝地データは、世界遺産・国宝・日本三景・国立公園・温泉地・歴史的街並みを中心に、全国47都道府県の代表的な見どころ各9か所（全423件）を収録しています。各項目からGoogleマップで場所を確認できます。
+          </p>
+          <p class="sources-note">
             方言データの一部は、国立国語研究所の共同研究「方言の形成過程解明のための全国方言分布調査（FPJD）」の成果（2010〜2015年調査）に基づいています。調査当時の地名を含みます。
           </p>
           <p class="sources-note">
@@ -221,7 +327,7 @@
         </div>
       </div>
       <div class="footer-bottom">
-        <p class="footer-copy">ふるさと図鑑 — 日本の47都道府県のことば・味・お土産</p>
+        <p class="footer-copy">ふるさと図鑑 — 日本の47都道府県の名所・ことば・味・お土産</p>
         <div class="footer-links">
           <button type="button" class="footer-link-btn" id="footer-license-btn" data-open-license>広告非表示</button>
         </div>

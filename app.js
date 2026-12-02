@@ -22,12 +22,23 @@
   const REGION_COLOR_MAP = Object.fromEntries(REGIONS.map((r) => [r.name, r.color]));
 
   const CATEGORY_META = {
+    spots: { label: "名所", subPrefix: "" },
     dialects: { label: "方言", subPrefix: "意味：" },
     foods: { label: "郷土料理", subPrefix: "" },
     souvenirs: { label: "お土産", subPrefix: "" }
   };
 
-  const CATEGORY_ORDER = ["dialects", "foods", "souvenirs"];
+  const CATEGORY_ORDER = ["spots", "dialects", "foods", "souvenirs"];
+
+  const SPOT_TAG_CLASS = {
+    "世界遺産": "tag-heritage",
+    "絶景・自然": "tag-nature",
+    "寺社・歴史": "tag-history",
+    "城・街並み": "tag-town",
+    "温泉": "tag-onsen",
+    "海・島": "tag-sea",
+    "文化・公園": "tag-culture"
+  };
 
   const PREF_READINGS = {
     1: "ほっかいどう",
@@ -113,8 +124,9 @@
   function buildAtlasModel() {
     const prefsById = new Map();
     const prefList = [];
-    const totals = { dialects: 0, foods: 0, souvenirs: 0 };
+    const totals = { spots: 0, dialects: 0, foods: 0, souvenirs: 0 };
 
+    const extraSpots = typeof ATLAS_SPOTS !== "undefined" ? ATLAS_SPOTS : {};
     const extraDialects = typeof ATLAS_DIALECTS !== "undefined" ? ATLAS_DIALECTS : {};
     const extraFoods = typeof ATLAS_FOODS !== "undefined" ? ATLAS_FOODS : {};
     const foodAliases = typeof ATLAS_FOOD_ALIASES !== "undefined" ? ATLAS_FOOD_ALIASES : {};
@@ -124,10 +136,12 @@
       const [id, name, region, intro, leadDialect, leadFood, leadSouvenir] = row;
       const reading = PREF_READINGS[id] || "";
 
+      const spots = mergeSpots(extraSpots[id] || extraSpots[String(id)] || []);
       const dialects = mergeDialects(leadDialect, extraDialects[id] || []);
       const foods = mergeFoods(leadFood, extraFoods[id] || [], foodAliases[id] || {});
       const souvenirs = mergeSouvenirs(leadSouvenir, extraSouvenirs[id] || []);
 
+      totals.spots += spots.length;
       totals.dialects += dialects.length;
       totals.foods += foods.length;
       totals.souvenirs += souvenirs.length;
@@ -140,7 +154,7 @@
         reading,
         shortReading: id === 1 ? reading : stripPrefSuffix(reading),
         intro,
-        items: { dialects, foods, souvenirs }
+        items: { spots, dialects, foods, souvenirs }
       };
       prefsById.set(id, prefObj);
       prefList.push(prefObj);
@@ -157,9 +171,38 @@
       sub: String(sub || "").trim(),
       desc: String(desc || "").trim(),
       url: url ? String(url).trim() : "",
+      tag: "",
+      season: "",
       aliases: [],
       isLead: Boolean(isLead)
     };
+  }
+
+  function mergeSpots(rawList) {
+    const list = [];
+    const byNormTitle = new Map();
+    for (let i = 0; i < rawList.length; i++) {
+      const raw = rawList[i];
+      if (!raw || !raw[0]) continue;
+      const [title, sub, desc, tag, season] = raw;
+      const cleanTitle = String(title || "").trim();
+      const key = normalizeKey(cleanTitle);
+      if (byNormTitle.has(key)) continue;
+      const item = {
+        key: `spots-${list.length}-${cleanTitle}`,
+        title: cleanTitle,
+        sub: String(sub || "").trim(),
+        desc: String(desc || "").trim(),
+        url: "",
+        tag: String(tag || "").trim(),
+        season: String(season || "").trim(),
+        aliases: [],
+        isLead: list.length === 0
+      };
+      list.push(item);
+      byNormTitle.set(key, item);
+    }
+    return list;
   }
 
   function mergeDialects(leadRaw, extras) {
@@ -319,11 +362,11 @@
             region: pref.region,
             itemKey: item.key,
             title: item.title,
-            sub: item.sub,
+            sub: item.tag ? `${item.tag}・${item.sub}` : item.sub,
             desc: item.desc,
             normTitle: normalizeText(item.title),
             normAliases: allVariants.map((a) => normalizeText(a)),
-            normSub: normalizeText(item.sub),
+            normSub: normalizeText(`${item.sub} ${item.tag || ""} ${item.season || ""}`),
             normDesc: normalizeText(item.desc),
             normPref: normalizeText(`${pref.name} ${pref.reading} ${pref.region}`)
           });
@@ -399,6 +442,8 @@
       if (b.score !== a.score) return b.score - a.score;
       if (a.entry.type === "pref" && b.entry.type !== "pref") return -1;
       if (b.entry.type === "pref" && a.entry.type !== "pref") return 1;
+      if (a.entry.type === "spots" && b.entry.type !== "spots") return -1;
+      if (b.entry.type === "spots" && a.entry.type !== "spots") return 1;
       if (a.entry.prefId !== b.entry.prefId) return a.entry.prefId - b.entry.prefId;
       return a.entry.title.localeCompare(b.entry.title, "ja");
     });
@@ -478,8 +523,13 @@
     // Application state
     const state = {
       selectedPrefId: DEFAULT_PREF_ID,
-      activeCategory: "dialects",
+      activeCategory: "spots",
+      activeSpotTag: "すべて",
       activeRegion: "全国",
+      activeJourneyId:
+        typeof THEMED_JOURNEYS !== "undefined" && THEMED_JOURNEYS.length
+          ? THEMED_JOURNEYS[0].id
+          : "",
       expanded: false,
       pinnedItemKey: null,
       zoom: 1,
@@ -491,10 +541,16 @@
 
     // DOM References
     const dom = {
+      statSpots: document.getElementById("stat-spots"),
       statDialects: document.getElementById("stat-dialects"),
       statFoods: document.getElementById("stat-foods"),
       statSouvenirs: document.getElementById("stat-souvenirs"),
+      heroRandomBtn: document.getElementById("hero-random-btn"),
+      heroFujiBtn: document.getElementById("hero-fuji-btn"),
+      featuredGallery: document.getElementById("featured-gallery"),
+      atlasMain: document.getElementById("atlas-main"),
       prefSelect: document.getElementById("pref-select"),
+      mapRandomBtn: document.getElementById("map-random-btn"),
       regionChips: document.getElementById("region-chips"),
       zoomInBtn: document.getElementById("zoom-in-btn"),
       zoomOutBtn: document.getElementById("zoom-out-btn"),
@@ -512,17 +568,26 @@
       detailCode: document.getElementById("detail-code"),
       detailPrefName: document.getElementById("detail-pref-name"),
       detailPrefReading: document.getElementById("detail-pref-reading"),
+      detailVisualWrap: document.getElementById("detail-visual-wrap"),
+      detailVisualBtn: document.getElementById("detail-visual-btn"),
+      detailVisualImg: document.getElementById("detail-visual-img"),
+      detailVisualCaption: document.getElementById("detail-visual-caption"),
       detailIntro: document.getElementById("detail-intro"),
       bookmarkBtn: document.getElementById("bookmark-btn"),
       bookmarkBtnLabel: document.getElementById("bookmark-btn-label"),
       categoryTabs: Array.from(document.querySelectorAll(".category-tab")),
+      countSpots: document.getElementById("count-spots"),
       countDialects: document.getElementById("count-dialects"),
       countFoods: document.getElementById("count-foods"),
       countSouvenirs: document.getElementById("count-souvenirs"),
+      spotTagFilters: document.getElementById("spot-tag-filters"),
       itemsPanel: document.getElementById("items-panel"),
       itemList: document.getElementById("item-list"),
       expandWrap: document.getElementById("expand-wrap"),
       expandBtn: document.getElementById("expand-btn"),
+      journeyLead: document.getElementById("journey-lead"),
+      journeyTabs: document.getElementById("journey-tabs"),
+      journeyGrid: document.getElementById("journey-grid"),
       searchInput: document.getElementById("global-search"),
       searchClearBtn: document.getElementById("search-clear-btn"),
       searchResults: document.getElementById("search-results"),
@@ -547,12 +612,13 @@
     };
 
     // Update summary counters
-    const grandTotal = totals.dialects + totals.foods + totals.souvenirs;
+    const grandTotal = totals.spots + totals.dialects + totals.foods + totals.souvenirs;
+    if (dom.statSpots) dom.statSpots.textContent = formatNumber(totals.spots);
     dom.statDialects.textContent = formatNumber(totals.dialects);
     dom.statFoods.textContent = formatNumber(totals.foods);
     dom.statSouvenirs.textContent = formatNumber(totals.souvenirs);
     dom.sourcesSummary.textContent =
-      `全47都道府県 ／ 方言 ${formatNumber(totals.dialects)}件・郷土料理 ${formatNumber(totals.foods)}件・お土産 ${formatNumber(totals.souvenirs)}件（合計 ${formatNumber(grandTotal)}件）`;
+      `全47都道府県 ／ 名所 ${formatNumber(totals.spots)}件・方言 ${formatNumber(totals.dialects)}件・郷土料理 ${formatNumber(totals.foods)}件・お土産 ${formatNumber(totals.souvenirs)}件（合計 ${formatNumber(grandTotal)}件）`;
 
     // Populate Prefecture Dropdown grouped by 8 regions
     function renderPrefSelect() {
@@ -820,13 +886,20 @@
     }
 
     // Map Tooltip
+    function formatTooltipText(pref) {
+      const leadSpot = pref.items.spots && pref.items.spots[0];
+      return leadSpot
+        ? `${pref.name}（${pref.region}）｜${leadSpot.title}`
+        : `${pref.name}（${pref.region}）`;
+    }
+
     function showTooltip(ev, pref) {
       if (!pref) return;
       const rect = dom.mapStage.getBoundingClientRect();
       const x = ev.clientX - rect.left;
       const y = ev.clientY - rect.top;
-      dom.mapTooltip.textContent = `${pref.name}（${pref.region}）`;
-      dom.mapTooltip.style.left = `${Math.max(48, Math.min(rect.width - 48, x))}px`;
+      dom.mapTooltip.textContent = formatTooltipText(pref);
+      dom.mapTooltip.style.left = `${Math.max(88, Math.min(rect.width - 88, x))}px`;
       dom.mapTooltip.style.top = `${Math.max(32, y)}px`;
       dom.mapTooltip.hidden = false;
     }
@@ -837,8 +910,8 @@
       const rect = dom.mapStage.getBoundingClientRect();
       const sx = (anchor[0] * state.zoom + state.panX) * (rect.width / 600);
       const sy = (anchor[1] * state.zoom + state.panY) * (rect.height / 550);
-      dom.mapTooltip.textContent = `${pref.name}（${pref.region}）`;
-      dom.mapTooltip.style.left = `${Math.max(48, Math.min(rect.width - 48, sx))}px`;
+      dom.mapTooltip.textContent = formatTooltipText(pref);
+      dom.mapTooltip.style.left = `${Math.max(88, Math.min(rect.width - 88, sx))}px`;
       dom.mapTooltip.style.top = `${Math.max(32, sy)}px`;
       dom.mapTooltip.hidden = false;
     }
@@ -980,12 +1053,13 @@
     function selectPrefecture(prefId, opts = {}) {
       const id = Number(prefId);
       if (!prefsById.has(id)) return;
-      const { category = null, pinnedItemKey = null, scrollOnMobile = false } = opts;
+      const { category = null, pinnedItemKey = null, scrollOnMobile = false, scrollToAtlas = false } = opts;
 
       state.selectedPrefId = id;
       if (category && CATEGORY_META[category]) {
         state.activeCategory = category;
       }
+      state.activeSpotTag = "すべて";
       state.pinnedItemKey = pinnedItemKey || null;
       state.expanded = false;
 
@@ -1000,17 +1074,44 @@
       updateMapSelection();
       renderDetail();
 
-      if (scrollOnMobile && window.innerWidth <= 760) {
+      if (scrollToAtlas) {
+        const target = window.innerWidth <= 760 ? dom.detailPanel : dom.atlasMain || dom.detailPanel;
+        if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else if (scrollOnMobile && window.innerWidth <= 760) {
         dom.detailPanel.scrollIntoView({ behavior: "smooth", block: "start" });
       }
+    }
+
+    function jumpToSpot(prefId, spotTitle, opts = {}) {
+      const pref = prefsById.get(Number(prefId));
+      if (!pref) return;
+      const match = pref.items.spots.find((it) => it.title === spotTitle);
+      selectPrefecture(pref.id, {
+        category: "spots",
+        pinnedItemKey: match ? match.key : null,
+        scrollToAtlas: opts.scrollToAtlas !== false
+      });
+    }
+
+    function pickRandomPrefecture(opts = {}) {
+      const candidates = prefList.filter((p) => p.id !== state.selectedPrefId);
+      if (!candidates.length) return;
+      const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+      selectPrefecture(chosen.id, {
+        category: "spots",
+        scrollToAtlas: Boolean(opts.scrollToAtlas),
+        scrollOnMobile: !opts.scrollToAtlas
+      });
     }
 
     function setCategory(cat, focusTab = false) {
       if (!CATEGORY_META[cat]) return;
       state.activeCategory = cat;
+      state.activeSpotTag = "すべて";
       state.expanded = false;
       state.pinnedItemKey = null;
       renderTabs(focusTab);
+      renderSpotTagFilters();
       renderItemList();
     }
 
@@ -1025,12 +1126,29 @@
       dom.detailPrefReading.textContent = pref.reading;
       dom.detailIntro.textContent = pref.intro;
 
+      // Panoramic watercolor spotlight when this prefecture has bespoke artwork
+      const prefVisuals = typeof PREF_VISUALS !== "undefined" ? PREF_VISUALS : {};
+      const visual = prefVisuals[pref.id] || prefVisuals[String(pref.id)];
+      if (dom.detailVisualWrap && dom.detailVisualImg && dom.detailVisualCaption) {
+        if (visual) {
+          dom.detailVisualImg.src = visual.image;
+          dom.detailVisualImg.alt = `${visual.caption}の水彩画イラスト`;
+          dom.detailVisualCaption.textContent = visual.caption;
+          dom.detailVisualBtn.dataset.spotTitle = visual.spotTitle || "";
+          dom.detailVisualWrap.hidden = false;
+        } else {
+          dom.detailVisualWrap.hidden = true;
+        }
+      }
+
+      if (dom.countSpots) dom.countSpots.textContent = `${pref.items.spots.length}件`;
       dom.countDialects.textContent = `${pref.items.dialects.length}件`;
       dom.countFoods.textContent = `${pref.items.foods.length}件`;
       dom.countSouvenirs.textContent = `${pref.items.souvenirs.length}件`;
 
       updateBookmarkUI();
       renderTabs(false);
+      renderSpotTagFilters();
       renderItemList();
     }
 
@@ -1046,6 +1164,53 @@
       }
     }
 
+    function renderSpotTagFilters() {
+      if (!dom.spotTagFilters) return;
+      if (state.activeCategory !== "spots") {
+        dom.spotTagFilters.hidden = true;
+        dom.spotTagFilters.innerHTML = "";
+        return;
+      }
+
+      const pref = prefsById.get(state.selectedPrefId);
+      if (!pref || !pref.items.spots.length) {
+        dom.spotTagFilters.hidden = true;
+        return;
+      }
+
+      const presentTags = [];
+      for (const item of pref.items.spots) {
+        if (item.tag && !presentTags.includes(item.tag)) {
+          presentTags.push(item.tag);
+        }
+      }
+
+      if (presentTags.length <= 1) {
+        dom.spotTagFilters.hidden = true;
+        return;
+      }
+
+      dom.spotTagFilters.innerHTML = "";
+      const tags = ["すべて", ...presentTags];
+      for (const tag of tags) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const isActive = state.activeSpotTag === tag;
+        btn.className = "spot-filter-chip" + (isActive ? " is-active" : "");
+        btn.setAttribute("aria-pressed", String(isActive));
+        btn.textContent = tag;
+        btn.addEventListener("click", () => {
+          state.activeSpotTag = tag;
+          state.expanded = false;
+          state.pinnedItemKey = null;
+          renderSpotTagFilters();
+          renderItemList();
+        });
+        dom.spotTagFilters.appendChild(btn);
+      }
+      dom.spotTagFilters.hidden = false;
+    }
+
     function renderItemList() {
       const pref = prefsById.get(state.selectedPrefId);
       if (!pref) return;
@@ -1053,7 +1218,11 @@
       const rawItems = pref.items[state.activeCategory] || [];
       let ordered = rawItems.slice();
 
-      // Float search-selected item to the very top
+      if (state.activeCategory === "spots" && state.activeSpotTag !== "すべて") {
+        ordered = ordered.filter((it) => it.tag === state.activeSpotTag);
+      }
+
+      // Float search-selected or gallery-selected item to the very top
       if (state.pinnedItemKey) {
         const idx = ordered.findIndex((it) => it.key === state.pinnedItemKey);
         if (idx > 0) {
@@ -1080,15 +1249,15 @@
         const headingWrap = document.createElement("div");
         headingWrap.className = "item-heading-wrap";
 
-        const h3 = document.createElement("h3");
-        h3.className = "item-heading";
-        h3.textContent = item.title;
-        headingWrap.appendChild(h3);
+        const h4 = document.createElement("h4");
+        h4.className = "item-heading";
+        h4.textContent = item.title;
+        headingWrap.appendChild(h4);
 
         if (isPicked) {
           const badge = document.createElement("span");
           badge.className = "item-picked-tag";
-          badge.textContent = "検索で選択";
+          badge.textContent = "ピックアップ";
           headingWrap.appendChild(badge);
         } else if (item.isLead) {
           const badge = document.createElement("span");
@@ -1098,6 +1267,15 @@
         }
 
         top.appendChild(headingWrap);
+
+        if (state.activeCategory === "spots" && item.tag) {
+          const tagSpan = document.createElement("span");
+          const tagCls = SPOT_TAG_CLASS[item.tag] || "tag-culture";
+          tagSpan.className = `spot-tag-badge ${tagCls}`;
+          tagSpan.textContent = item.tag;
+          top.appendChild(tagSpan);
+        }
+
         li.appendChild(top);
 
         if (item.sub) {
@@ -1112,7 +1290,8 @@
         desc.textContent = item.desc;
         li.appendChild(desc);
 
-        if (item.url || item.aliases.length > 0) {
+        const showMapLink = state.activeCategory === "spots";
+        if (item.url || item.aliases.length > 0 || showMapLink) {
           const footer = document.createElement("div");
           footer.className = "item-footer";
 
@@ -1121,6 +1300,19 @@
             aliasEl.className = "item-aliases";
             aliasEl.textContent = `別名・表記：${item.aliases.join("・")}`;
             footer.appendChild(aliasEl);
+          }
+
+          if (showMapLink) {
+            const mapLink = document.createElement("a");
+            mapLink.className = "item-source-link item-map-link";
+            mapLink.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+              `${pref.name} ${item.title}`
+            )}`;
+            mapLink.target = "_blank";
+            mapLink.rel = "noopener noreferrer";
+            mapLink.textContent = "Googleマップ ↗";
+            mapLink.setAttribute("aria-label", `${item.title}の場所をGoogleマップで開く`);
+            footer.appendChild(mapLink);
           }
 
           if (item.url) {
@@ -1148,6 +1340,199 @@
         dom.expandBtn.setAttribute("aria-expanded", String(state.expanded));
       } else {
         dom.expandWrap.hidden = true;
+      }
+    }
+
+    // ==================== Featured 8-Region Watercolor Gallery ====================
+    function renderFeaturedGallery() {
+      if (!dom.featuredGallery || typeof FEATURED_SPOTS === "undefined") return;
+      dom.featuredGallery.innerHTML = "";
+
+      for (const spot of FEATURED_SPOTS) {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "featured-card";
+        card.setAttribute(
+          "aria-label",
+          `${spot.prefName}の${spot.displayTitle}を地図と図鑑でひらく`
+        );
+
+        const media = document.createElement("div");
+        media.className = "featured-media";
+
+        const img = document.createElement("img");
+        img.className = "featured-img";
+        img.src = spot.image;
+        img.alt = spot.alt;
+        img.width = 960;
+        img.height = 640;
+        img.loading = "lazy";
+        img.decoding = "async";
+        media.appendChild(img);
+
+        const seasonPill = document.createElement("span");
+        seasonPill.className = "featured-season-pill";
+        seasonPill.textContent = spot.season;
+        media.appendChild(seasonPill);
+
+        card.appendChild(media);
+
+        const body = document.createElement("div");
+        body.className = "featured-body";
+
+        const metaRow = document.createElement("div");
+        metaRow.className = "featured-meta";
+
+        const dot = document.createElement("span");
+        dot.className = "region-dot";
+        dot.style.backgroundColor = REGION_COLOR_MAP[spot.region] || "#f3c1cc";
+        metaRow.appendChild(dot);
+
+        const loc = document.createElement("span");
+        loc.className = "featured-loc";
+        loc.textContent =
+          spot.region === spot.prefName ? spot.prefName : `${spot.region}・${spot.prefName}`;
+        metaRow.appendChild(loc);
+
+        const tag = document.createElement("span");
+        tag.className = `spot-tag-badge ${SPOT_TAG_CLASS[spot.tag] || "tag-culture"}`;
+        tag.textContent = spot.tag;
+        metaRow.appendChild(tag);
+
+        body.appendChild(metaRow);
+
+        const title = document.createElement("h3");
+        title.className = "featured-title";
+        title.textContent = spot.displayTitle;
+        body.appendChild(title);
+
+        const desc = document.createElement("p");
+        desc.className = "featured-desc";
+        desc.textContent = spot.summary;
+        body.appendChild(desc);
+
+        const cta = document.createElement("span");
+        cta.className = "featured-cta";
+        cta.setAttribute("aria-hidden", "true");
+        cta.textContent = "地図でひらく →";
+        body.appendChild(cta);
+
+        card.appendChild(body);
+
+        card.addEventListener("click", () => {
+          jumpToSpot(spot.prefId, spot.spotTitle, { scrollToAtlas: true });
+        });
+
+        dom.featuredGallery.appendChild(card);
+      }
+    }
+
+    // ==================== Curated Nationwide Themed Journeys ====================
+    function renderJourneys() {
+      if (!dom.journeyTabs || !dom.journeyGrid || typeof THEMED_JOURNEYS === "undefined") return;
+
+      dom.journeyTabs.innerHTML = "";
+      THEMED_JOURNEYS.forEach((journey, idx) => {
+        const isActive = journey.id === state.activeJourneyId;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "journey-tab" + (isActive ? " is-active" : "");
+        btn.role = "tab";
+        btn.id = `journey-tab-${journey.id}`;
+        btn.setAttribute("aria-selected", String(isActive));
+        btn.tabIndex = isActive ? 0 : -1;
+        btn.textContent = journey.label;
+
+        btn.addEventListener("click", () => {
+          state.activeJourneyId = journey.id;
+          renderJourneys();
+        });
+
+        btn.addEventListener("keydown", (ev) => {
+          let nextIdx = -1;
+          if (ev.key === "ArrowRight") nextIdx = (idx + 1) % THEMED_JOURNEYS.length;
+          else if (ev.key === "ArrowLeft")
+            nextIdx = (idx - 1 + THEMED_JOURNEYS.length) % THEMED_JOURNEYS.length;
+          if (nextIdx >= 0) {
+            ev.preventDefault();
+            state.activeJourneyId = THEMED_JOURNEYS[nextIdx].id;
+            renderJourneys();
+            const nextEl = document.getElementById(`journey-tab-${THEMED_JOURNEYS[nextIdx].id}`);
+            if (nextEl) nextEl.focus();
+          }
+        });
+
+        dom.journeyTabs.appendChild(btn);
+      });
+
+      const current =
+        THEMED_JOURNEYS.find((j) => j.id === state.activeJourneyId) || THEMED_JOURNEYS[0];
+      if (!current) return;
+
+      if (dom.journeyLead) dom.journeyLead.textContent = current.lead;
+      dom.journeyGrid.setAttribute("aria-labelledby", `journey-tab-${current.id}`);
+      dom.journeyGrid.innerHTML = "";
+
+      for (const [prefId, spotTitle] of current.stops) {
+        const pref = prefsById.get(prefId);
+        if (!pref) continue;
+        const spot = pref.items.spots.find((s) => s.title === spotTitle);
+        if (!spot) continue;
+
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "journey-card";
+        card.setAttribute("aria-label", `${pref.name}の${spot.title}を地図でひらく`);
+
+        const top = document.createElement("div");
+        top.className = "journey-card-top";
+
+        const prefBadge = document.createElement("span");
+        prefBadge.className = "journey-pref-badge";
+        const dot = document.createElement("span");
+        dot.className = "region-dot";
+        dot.style.backgroundColor = REGION_COLOR_MAP[pref.region] || "#f3c1cc";
+        prefBadge.appendChild(dot);
+        prefBadge.appendChild(document.createTextNode(`${pref.name}`));
+        top.appendChild(prefBadge);
+
+        if (spot.tag) {
+          const tagSpan = document.createElement("span");
+          tagSpan.className = `spot-tag-badge ${SPOT_TAG_CLASS[spot.tag] || "tag-culture"}`;
+          tagSpan.textContent = spot.tag;
+          top.appendChild(tagSpan);
+        }
+
+        card.appendChild(top);
+
+        const title = document.createElement("h3");
+        title.className = "journey-card-title";
+        title.textContent = spot.title;
+        card.appendChild(title);
+
+        if (spot.sub) {
+          const sub = document.createElement("div");
+          sub.className = "journey-card-sub";
+          sub.textContent = spot.sub;
+          card.appendChild(sub);
+        }
+
+        const desc = document.createElement("p");
+        desc.className = "journey-card-desc";
+        desc.textContent = spot.desc;
+        card.appendChild(desc);
+
+        const cta = document.createElement("span");
+        cta.className = "journey-card-cta";
+        cta.setAttribute("aria-hidden", "true");
+        cta.textContent = "地図で見る →";
+        card.appendChild(cta);
+
+        card.addEventListener("click", () => {
+          jumpToSpot(pref.id, spot.title, { scrollToAtlas: true });
+        });
+
+        dom.journeyGrid.appendChild(card);
       }
     }
 
@@ -1180,6 +1565,35 @@
     dom.prefSelect.addEventListener("change", () => {
       selectPrefecture(Number(dom.prefSelect.value), { scrollOnMobile: true });
     });
+
+    if (dom.heroRandomBtn) {
+      dom.heroRandomBtn.addEventListener("click", () => {
+        pickRandomPrefecture({ scrollToAtlas: true });
+      });
+    }
+
+    if (dom.mapRandomBtn) {
+      dom.mapRandomBtn.addEventListener("click", () => {
+        pickRandomPrefecture({ scrollToAtlas: false });
+      });
+    }
+
+    if (dom.heroFujiBtn) {
+      dom.heroFujiBtn.addEventListener("click", () => {
+        jumpToSpot(19, "富士山・新倉山浅間公園（忠霊塔）", { scrollToAtlas: true });
+      });
+    }
+
+    if (dom.detailVisualBtn) {
+      dom.detailVisualBtn.addEventListener("click", () => {
+        const spotTitle = dom.detailVisualBtn.dataset.spotTitle;
+        if (spotTitle) {
+          jumpToSpot(state.selectedPrefId, spotTitle, { scrollToAtlas: false });
+        } else {
+          setCategory("spots", false);
+        }
+      });
+    }
 
     // ==================== Search UI ====================
     function closeSearchDropdown() {
@@ -1275,10 +1689,10 @@
           scrollOnMobile: true
         });
       }
-      // On desktop too, ensure atlas is visible if user searched from top
+      // On desktop too, ensure atlas is visible if user searched from above or below
       if (window.innerWidth > 760) {
         const rect = dom.detailPanel.getBoundingClientRect();
-        if (rect.top > window.innerHeight * 0.75) {
+        if (rect.top > window.innerHeight * 0.55 || rect.bottom < 140) {
           document.getElementById("atlas-main").scrollIntoView({ behavior: "smooth", block: "start" });
         }
       }
@@ -1392,12 +1806,12 @@
 
         const meta = document.createElement("span");
         meta.className = "saved-pref-meta";
-        meta.textContent = `${pref.region}・方言${pref.items.dialects.length} / 料理${pref.items.foods.length} / 土産${pref.items.souvenirs.length}`;
+        meta.textContent = `${pref.region}・名所${pref.items.spots.length} / 方言${pref.items.dialects.length} / 料理${pref.items.foods.length} / 土産${pref.items.souvenirs.length}`;
         jumpBtn.appendChild(meta);
 
         jumpBtn.addEventListener("click", () => {
           closeSavedDialog();
-          selectPrefecture(pref.id, { scrollOnMobile: true });
+          selectPrefecture(pref.id, { scrollToAtlas: true });
         });
 
         const delBtn = document.createElement("button");
@@ -1887,6 +2301,7 @@
       const seenUrl = new Set();
       const lists = [
         typeof ATLAS_SOURCES !== "undefined" ? ATLAS_SOURCES : [],
+        typeof SPOT_SOURCES !== "undefined" ? SPOT_SOURCES : [],
         typeof DIALECT_SOURCES !== "undefined" ? DIALECT_SOURCES : [],
         typeof FOOD_SOURCES !== "undefined" ? FOOD_SOURCES : [],
         typeof SOUVENIR_SOURCES !== "undefined" ? SOUVENIR_SOURCES : [],
@@ -1919,9 +2334,11 @@
     }
 
     // ==================== Initialize UI ====================
+    renderFeaturedGallery();
     renderPrefSelect();
     renderRegionChips();
     renderMap();
+    renderJourneys();
     renderSources();
     applyLicenseUi();
     applyTransform();
