@@ -27,8 +27,10 @@
 ├─ foods.js
 ├─ souvenirs.js
 ├─ map.js
+├─ license.js
 └─ assets/
-   └─ fuji-hero.png
+   ├─ fuji-hero.png
+   └─ hisator-logo.webp
 ```
 
 ## 参考資料・出典
