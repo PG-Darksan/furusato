@@ -2,7 +2,7 @@
 
 日本地図から47都道府県を選び、各地の**名所**・**方言**・**郷土料理**・**お土産**を旅するようにめぐれるインタラクティブWebアプリです。
 
-- **公開ページ（GitHub Pages）**: https://pg-darksan.github.io/souvenior/
+- **公開ページ**: https://furusato.hisator-notebook.com/
 
 ## 主な機能
 
