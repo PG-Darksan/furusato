@@ -1,9 +1,9 @@
-/* HisatorNotebook 広告スケジュール & Pro/Max 広告非表示ライセンス判定 */
+/* HisatorNotebook 広告スケジュール & 広告非表示（利用者 ID）の判定 */
 (function () {
   "use strict";
 
   // Ad-free via HisatorNotebook: a user enters their HisatorNotebook "User ID (UID)".
-  // The HisatorNotebook server answers whether that UID is on Pro or higher (Pro / Max)
+  // The HisatorNotebook server answers whether that UID is on Pro or higher (Pro / Max) or is a signed-in Free account
   // via GET /adfree?uid=… -> { adFree, plan }. Nothing else about the account is returned.
   // Uses the same storage key and record format as Trivia / Study Atlas so one registration
   // covers all apps hosted on the same origin.
@@ -19,7 +19,8 @@
   const OFFLINE_GRACE_MS = 14 * 24 * 60 * 60 * 1000;
   const REQUEST_TIMEOUT_MS = 15000;
   const UID_PATTERN = /^[A-Za-z0-9._-]{1,128}$/;
-  const AD_FREE_PLANS = new Set(["pro", "max"]);
+  // Any plan can be ad-free: since 2026-12 a signed-in (non-anonymous) Free account counts too.
+  const AD_FREE_PLANS = new Set(["free", "pro", "max"]);
 
   let currentStatus = createFreeStatus(null, null);
   let adTimerId = null;
@@ -122,7 +123,7 @@
       const data = await res.json().catch(() => null);
       if (!data || typeof data.adFree !== "boolean") return { ok: false, reason: "network" };
       const plan = AD_FREE_PLANS.has(data.plan) ? data.plan : "free";
-      return { ok: true, adFree: data.adFree === true && plan !== "free", plan };
+      return { ok: true, adFree: data.adFree === true, plan };
     } catch (_) {
       return { ok: false, reason: "network" };
     } finally {
@@ -150,7 +151,7 @@
     if (!UID_PATTERN.test(uid)) return { ok: false, reason: "format" };
     const result = await lookupUid(uid);
     if (!result.ok) return result;
-    if (!result.adFree) return { ok: false, reason: "not-pro" };
+    if (!result.adFree) return { ok: false, reason: "not-pro" /* not a signed-in account */ };
     const now = Date.now();
     if (!writeRecord({ uid, plan: result.plan, verifiedAt: now, checkedAt: now, lapsed: false })) {
       return { ok: false, reason: "storage" };
