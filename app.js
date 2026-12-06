@@ -602,11 +602,8 @@
       sourcesSummary: document.getElementById("sources-summary"),
       sourcesList: document.getElementById("sources-list"),
       mapCreditText: document.getElementById("map-credit-text"),
-      headerAdBtn: document.getElementById("header-ad-btn"),
+      adEnd: document.getElementById("ad-end"),
       footerLicenseBtn: document.getElementById("footer-license-btn"),
-      adDialog: document.getElementById("dialog-ad-popup"),
-      adPopupLicenseBtn: document.getElementById("ad-popup-license-btn"),
-      adPopupDismissBtn: document.getElementById("ad-popup-dismiss-btn"),
       adFreeDialog: document.getElementById("dialog-adfree"),
       adFreeDialogBody: document.getElementById("adfree-dialog-body")
     };
@@ -1866,20 +1863,14 @@
     dom.savedDialog.addEventListener("click", (ev) => {
       if (ev.target === dom.savedDialog) closeSavedDialog();
     });
-    dom.savedDialog.addEventListener("close", () => {
-      showPendingAdIfAny();
-    });
 
     // ==================== HisatorNotebook Ad & Ad-Free License ====================
     const licenseApi = window.hisatorLicense || null;
     const OVERLAY_DIALOGS = {
-      ad: dom.adDialog,
       adfree: dom.adFreeDialog
     };
     let activeOverlayName = null;
     let overlayOpener = null;
-    let currentAdIsPreview = false;
-    let pendingAdPopup = false;
 
     function formatDateTime(unixMs) {
       const d = new Date(unixMs);
@@ -1912,8 +1903,8 @@
       const lic = getLicenseStatus();
       const adFree = Boolean(lic.isAdFree);
 
-      if (dom.headerAdBtn) {
-        dom.headerAdBtn.hidden = adFree;
+      if (dom.adEnd) {
+        dom.adEnd.hidden = adFree;
       }
       if (dom.footerLicenseBtn) {
         dom.footerLicenseBtn.textContent = adFree
@@ -1921,10 +1912,6 @@
           : "広告非表示";
       }
 
-      if (adFree && activeOverlayName === "ad") {
-        pendingAdPopup = false;
-        closeOverlayDialog({ restoreFocus: true });
-      }
       if (activeOverlayName === "adfree") {
         renderAdFreeDialog();
       }
@@ -1989,35 +1976,7 @@
         liChecked.textContent = `最終確認：${formatDateTime(lic.verifiedAt)}`;
         metaList.appendChild(liChecked);
       }
-      if (!lic.isAdFree && licenseApi) {
-        const nextAt = licenseApi.getNextAdAt();
-        if (nextAt) {
-          const mins = Math.max(0, Math.ceil((nextAt - Date.now()) / 60000));
-          const liNext = document.createElement("li");
-          liNext.id = "license-next-ad-info";
-          liNext.textContent =
-            mins === 0
-              ? "次回の広告：間もなく画面中央に表示されます（30分に1回）"
-              : `次回の広告まで：約 ${mins} 分（30分に1回、画面中央に表示）`;
-          metaList.appendChild(liNext);
-        }
-      }
       if (metaList.children.length > 0) statusBox.appendChild(metaList);
-
-      if (!lic.isAdFree && licenseApi) {
-        const previewWrap = document.createElement("div");
-        previewWrap.className = "adfree-preview-wrap";
-        const previewBtn = document.createElement("button");
-        previewBtn.type = "button";
-        previewBtn.className = "ad-btn ad-btn-secondary ad-btn-sm";
-        previewBtn.id = "ad-preview-btn";
-        previewBtn.textContent = "画面中央の広告をプレビュー";
-        previewBtn.addEventListener("click", () => {
-          licenseApi.triggerAdPreview();
-        });
-        previewWrap.appendChild(previewBtn);
-        statusBox.appendChild(previewWrap);
-      }
 
       body.appendChild(statusBox);
 
@@ -2136,13 +2095,6 @@
           }
           prevOverlay.hidden = true;
         }
-        if (prevName === "ad") {
-          const wasPreview = currentAdIsPreview;
-          currentAdIsPreview = false;
-          if (!wasPreview && licenseApi) {
-            licenseApi.recordAdDismissed();
-          }
-        }
       }
 
       activeOverlayName = name;
@@ -2170,92 +2122,19 @@
       activeOverlayName = null;
       overlayOpener = null;
 
-      if (closingName === "ad") {
-        const wasPreview = currentAdIsPreview;
-        currentAdIsPreview = false;
-        if (!wasPreview && licenseApi) {
-          licenseApi.recordAdDismissed();
-        }
-      }
-
       if (restoreFocus && opener && document.contains(opener) && opener.offsetParent !== null) {
         focusElement(opener);
       }
 
-      if (closingName !== "ad" && pendingAdPopup && !opts.suppressPendingAd && !isSavedDialogOpen()) {
-        pendingAdPopup = false;
-        if (!getLicenseStatus().isAdFree) {
-          showAdPopupDialog({ preview: false });
-        }
-      }
     }
 
     // options.preview: preview from ad-free dialog (doesn't count as shown)
     // options.manual: opened from the header ad button (counts as shown; next ad 30 min later)
-    function showAdPopupDialog(options) {
-      const preview = Boolean(options && options.preview);
-      const manual = Boolean(options && options.manual);
-      if (!preview && !manual && getLicenseStatus().isAdFree) return;
-
-      if (isSavedDialogOpen()) {
-        if (preview || manual) {
-          closeSavedDialog();
-        } else {
-          pendingAdPopup = true;
-          return;
-        }
-      }
-
-      if (activeOverlayName && activeOverlayName !== "ad") {
-        if (preview || manual) {
-          closeOverlayDialog({ restoreFocus: false, suppressPendingAd: true });
-        } else {
-          pendingAdPopup = true;
-          return;
-        }
-      }
-
-      if (activeOverlayName === "ad") return;
-
-      currentAdIsPreview = preview;
-      if (dom.adPopupDismissBtn) {
-        dom.adPopupDismissBtn.textContent = preview ? "閉じる（プレビュー）" : "閉じる（次は30分後）";
-      }
-      openOverlayDialog("ad", (options && options.openerEl) || document.activeElement);
-      // The 30-minute schedule counts from the moment the ad is actually on screen
-      if (!preview && licenseApi && typeof licenseApi.recordAdShown === "function") {
-        licenseApi.recordAdShown();
-      }
-    }
-
-    function showPendingAdIfAny() {
-      if (!pendingAdPopup || activeOverlayName || isSavedDialogOpen()) return;
-      pendingAdPopup = false;
-      if (!getLicenseStatus().isAdFree) {
-        window.setTimeout(() => {
-          showAdPopupDialog({ preview: false });
-        }, 0);
-      }
-    }
-
-    if (dom.headerAdBtn) {
-      dom.headerAdBtn.addEventListener("click", () => {
-        showAdPopupDialog({ manual: true, openerEl: dom.headerAdBtn });
-      });
-    }
-
     document.querySelectorAll("[data-open-license]").forEach((btn) => {
       btn.addEventListener("click", () => {
         openOverlayDialog("adfree", btn);
       });
     });
-
-    if (dom.adPopupLicenseBtn) {
-      dom.adPopupLicenseBtn.addEventListener("click", () => {
-        closeOverlayDialog({ restoreFocus: false, suppressPendingAd: true });
-        openOverlayDialog("adfree", dom.footerLicenseBtn || dom.headerAdBtn);
-      });
-    }
 
     Object.values(OVERLAY_DIALOGS).forEach((overlay) => {
       if (!overlay) return;
@@ -2287,9 +2166,6 @@
     });
 
     if (licenseApi) {
-      licenseApi.setAdTriggerHandler((opts) => {
-        showAdPopupDialog(opts);
-      });
       licenseApi.onChange(() => {
         applyLicenseUi();
       });
