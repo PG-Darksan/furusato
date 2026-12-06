@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ふるさと図鑑 — 全国47都道府県の名所・方言・郷土料理・お土産を地図でめぐる</title>
-  <meta name="description" content="日本地図から47都道府県を選び、全国423件の名所・景勝地、1,034件の方言、1,368件の郷土料理、485件のお土産を旅するようにめぐれるインタラクティブ図鑑Webアプリ。">
+  <meta name="description" content="日本地図から47都道府県を選び、名所・景勝地423件、方言1,034件、郷土料理1,368件、お土産485件を引ける図鑑。">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23a83c54'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='serif' font-size='36' font-weight='700' fill='%23fff'%3E%E9%83%B7%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -77,7 +77,7 @@
           <span class="phrase">日本の名所とふるさとを、</span><span class="phrase">地図でめぐる。</span>
         </h1>
         <p class="hero-lead">
-          世界遺産や四季折々の絶景から、土地に根付く方言・郷土料理・お土産まで。日本地図をひらいて、47都道府県の豊かな風土を旅するようにたどれます。
+          世界遺産や四季の絶景から方言・郷土料理・お土産まで、47都道府県を日本地図からたどる
         </p>
         <div class="hero-actions">
           <a href="#atlas-main" class="hero-btn hero-btn-primary" id="hero-explore-map-btn">
@@ -138,7 +138,7 @@
           <p class="section-eyebrow">SCENIC JAPAN · 八地方の名所コレクション</p>
           <h2 class="section-title" id="featured-heading">四季が彩る、全国の名所めぐり</h2>
           <p class="section-subtitle">
-            北海道のラベンダー畑から沖縄の赤瓦集落まで。気になる風景を選ぶと、下の日本地図とその県の図鑑がひらきます。
+            北海道のラベンダー畑から沖縄の赤瓦集落まで。風景を選ぶと下の日本地図とその県の図鑑が開く
           </p>
         </div>
         <a href="#atlas-main" class="section-head-link">47都道府県すべてを地図で見る ↓</a>
@@ -190,7 +190,7 @@
             class="japan-map-svg"
             viewBox="0 0 600 550"
             role="img"
-            aria-label="日本の47都道府県地図。矢印キーで移動し、Enterまたはスペースで選択できます。"
+            aria-label="日本の47都道府県地図。矢印キーで移動、Enterまたはスペースで選択"
           >
             <g id="map-viewport">
               <g id="map-inset-layer"></g>
@@ -280,7 +280,7 @@
           <p class="section-eyebrow">CURATED JOURNEYS · 旅のテーマからめぐる</p>
           <h2 class="section-title" id="journeys-heading">テーマでめぐる、日本の名所</h2>
           <p class="section-subtitle" id="journey-lead">
-            太古の原生林から千年の都まで、世界が認めた日本の自然と文化の宝をめぐる。
+            太古の原生林から千年の都まで、世界が認めた日本の自然と文化の宝をめぐる
           </p>
         </div>
       </div>
@@ -316,13 +316,13 @@
         <div class="sources-block">
           <h3 class="sources-subtitle">収録データと地図について</h3>
           <p class="sources-note">
-            名所・景勝地データは、世界遺産・国宝・日本三景・国立公園・温泉地・歴史的街並みを中心に、全国47都道府県の代表的な見どころ各9か所（全423件）を収録しています。各項目からGoogleマップで場所を確認できます。
+            名所・景勝地は世界遺産・国宝・日本三景・国立公園・温泉地・歴史的街並みを中心に、47都道府県の代表的な見どころを各9か所（全423件）収録。各項目からGoogleマップで場所を確認できる。
           </p>
           <p class="sources-note">
-            方言データの一部は、国立国語研究所の共同研究「方言の形成過程解明のための全国方言分布調査（FPJD）」の成果（2010〜2015年調査）に基づいています。調査当時の地名を含みます。
+            方言データの一部は国立国語研究所の共同研究「方言の形成過程解明のための全国方言分布調査（FPJD）」の成果（2010〜2015年調査）に基づく。調査当時の地名を含む。
           </p>
           <p class="sources-note">
-            郷土料理データは、農林水産省「うちの郷土料理」の地域別一覧全1,365品を含み、料理名・分類・時季を基に各公式掲載ページへリンクしています。
+            郷土料理データは農林水産省「うちの郷土料理」の地域別一覧全1,365品を含み、料理名・分類・時季を基に各掲載ページへリンクする。
           </p>
           <p class="sources-note" id="map-credit-text"></p>
         </div>
@@ -345,7 +345,7 @@
         <button type="button" id="close-saved-btn" class="dialog-close-btn" aria-label="閉じる">&times;</button>
       </div>
       <p class="dialog-storage-note" id="storage-fallback-note" hidden>
-        ※お使いのブラウザー設定により保存領域を利用できないため、このページを開いている間だけ保持されます。
+        ※ブラウザーの設定で保存領域を使えないため、このページを開いている間だけ保持する
       </p>
       <div class="dialog-body" id="saved-list-wrap"></div>
       <div class="dialog-footer">

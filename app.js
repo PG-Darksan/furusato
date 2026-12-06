@@ -1615,7 +1615,7 @@
       if (results.length === 0) {
         const empty = document.createElement("div");
         empty.className = "search-empty";
-        empty.textContent = `「${q}」に一致する地域・項目は見つかりませんでした。`;
+        empty.textContent = `「${q}」に一致する地域・項目は無い`;
         dom.searchResults.appendChild(empty);
       } else {
         const metaBar = document.createElement("div");
@@ -1623,7 +1623,7 @@
         metaBar.textContent =
           results.length >= MAX_SEARCH_RESULTS
             ? `上位 ${MAX_SEARCH_RESULTS} 件を表示`
-            : `${results.length} 件見つかりました`;
+            : `${results.length} 件`;
         dom.searchResults.appendChild(metaBar);
 
         results.forEach((entry, idx) => {
@@ -1772,7 +1772,7 @@
       if (ids.length === 0) {
         const p = document.createElement("p");
         p.className = "saved-empty";
-        p.textContent = "保存した地域はまだありません。都道府県詳細の「保存」ボタンで追加できます。";
+        p.textContent = "保存した地域はまだ無い。都道府県詳細の「保存」ボタンで追加できる";
         dom.savedListWrap.appendChild(p);
         return;
       }
@@ -1952,13 +1952,13 @@
       const desc = document.createElement("p");
       desc.className = "license-status-desc";
       if (lic.isAdFree) {
-        desc.textContent = `HisatorNotebook ${lic.plan.toUpperCase()} の利用者 ID で広告を非表示にしています。ヘッダーの広告ボタンと画面中央の広告は表示されません。`;
+        desc.textContent = `HisatorNotebook ${lic.plan.toUpperCase()} の利用者 ID で広告を非表示にしている`;
       } else if (lic.reason === "lapsed") {
-        desc.textContent = "登録した利用者 ID をログイン済みのアカウントとして確認できなくなったため、広告表示に戻りました。";
+        desc.textContent = "登録した利用者 ID をログイン済みのアカウントとして確認できなくなったため、広告表示に戻った";
       } else if (lic.reason === "unverified") {
-        desc.textContent = "しばらく利用者 ID を確認できていないため、広告表示に戻っています。インターネットに接続すると自動で再確認します。";
+        desc.textContent = "しばらく利用者 ID を確認できていないため広告表示に戻した。インターネットに接続すると自動で再確認する";
       } else {
-        desc.textContent = "HisatorNotebook に Google アカウントでログインしている方は、Free プランでも利用者 ID (UID) を入力すると広告が非表示になります。";
+        desc.textContent = "HisatorNotebook に Google アカウントでログインしていれば、Free プランでも利用者 ID (UID) の入力で広告が非表示になる";
       }
 
       statusBox.appendChild(head);
@@ -2018,7 +2018,7 @@
         const uidHint = document.createElement("span");
         uidHint.className = "adfree-hint";
         uidHint.textContent =
-          "HisatorNotebook の設定 →「Google アカウント」にある「利用者 ID (UID)」をコピーして貼り付けてください。";
+          "HisatorNotebook の設定 →「Google アカウント」にある「利用者 ID (UID)」をコピーして貼り付け";
 
         uidField.appendChild(uidLabel);
         uidField.appendChild(uidInput);
@@ -2035,12 +2035,12 @@
         form.appendChild(verifyBtn);
 
         const errorMessages = {
-          empty: "利用者 ID (UID) を入力してください。",
-          format: "利用者 ID の形式が正しくありません。HisatorNotebook からコピーした ID をそのまま貼り付けてください。",
-          "not-pro": "この利用者 ID はログイン済みのアカウントではありません。HisatorNotebook の設定 →「Google アカウント」でログインしてから、そこに表示される利用者 ID を入力してください。",
-          "rate-limit": "確認の回数が多すぎます。1分ほど待ってから再度お試しください。",
-          storage: "ブラウザの保存領域が利用できないため、登録できません。",
-          network: "確認できませんでした。インターネット接続を確認して、しばらくしてから再度お試しください。"
+          empty: "利用者 ID (UID) を入力",
+          format: "利用者 ID の形式が正しくない。HisatorNotebook からコピーした ID をそのまま貼り付け",
+          "not-pro": "この利用者 ID はログイン済みのアカウントではない。HisatorNotebook の設定 →「Google アカウント」でログインし、そこに表示される利用者 ID を入力",
+          "rate-limit": "確認の回数が多すぎる。1分ほど待って再度試す",
+          storage: "ブラウザの保存領域が使えないため登録できない",
+          network: "確認できなかった。インターネット接続を確かめ、しばらくして再度試す"
         };
 
         form.addEventListener("submit", async (ev) => {
@@ -2060,7 +2060,7 @@
             return;
           }
           if (activeOverlayName === "adfree") {
-            const successText = `HisatorNotebook ${res.status.plan.toUpperCase()} を確認しました！広告を非表示にしました。`;
+            const successText = `HisatorNotebook ${res.status.plan.toUpperCase()} を確認。広告を非表示にした`;
             const afterMsg = body.querySelector(".adfree-message");
             if (afterMsg) {
               afterMsg.className = "adfree-message is-success";
