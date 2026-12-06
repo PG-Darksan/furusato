@@ -42,7 +42,7 @@
 
 - 文化庁「文化遺産オンライン」: https://bunka.nii.ac.jp/
 - 環境省「日本の国立公園」: https://www.env.go.jp/park/
-- 日本政府観光局（JNTO）日本全国観光ガイド: https://www.japan.travel/ja/jp/
+- 日本政府観光局（JNTO）「Travel Japan」: https://www.japan.travel/en/
 - 公益社団法人日本観光振興協会「全国観るなび」: https://www.nihon-kankou.or.jp/
 - 国立国語研究所 共同研究「方言の形成過程解明のための全国方言分布調査（FPJD）」: https://www2.ninjal.ac.jp/hogen/dp/fpjd/fpjd_index.html
 - 農林水産省「うちの郷土料理」地域別一覧: https://www.maff.go.jp/j/keikaku/syokubunka/k_ryouri/search_menu/area/index.html

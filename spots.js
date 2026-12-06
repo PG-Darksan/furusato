@@ -3265,8 +3265,8 @@ const SPOT_SOURCES = [
     "https://www.env.go.jp/park/"
   ],
   [
-    "日本政府観光局（JNTO）日本全国観光ガイド",
-    "https://www.japan.travel/ja/jp/"
+    "日本政府観光局（JNTO）「Travel Japan」",
+    "https://www.japan.travel/en/"
   ],
   [
     "公益社団法人日本観光振興協会「全国観るなび」",
